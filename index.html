@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#071a33" />
+    <meta name="description" content="Campo360: plataforma empresarial para formularios, relevos de campo, usuarios, monitoreo y reportes." />
+    <title>Campo360</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="stylesheet" href="src/styles.css?v=14" />
+  </head>
+  <body>
+    <a class="skip-link" href="#workspace">Saltar al contenido</a>
+    <section class="login-screen" id="login-screen">
+      <form class="login-card" id="login-form">
+        <div class="brand login-brand">
+          <div class="brand-mark" aria-hidden="true">C</div>
+          <div>
+            <strong>Campo360</strong>
+            <span>Operacion de campo</span>
+          </div>
+        </div>
+        <h1>Ingreso</h1>
+        <label>
+          Correo
+          <input id="login-email" type="email" value="admin@campo360.local" autocomplete="email" required />
+        </label>
+        <label>
+          PIN
+          <input id="login-pin" type="password" value="1234" autocomplete="current-password" required />
+        </label>
+        <button class="primary-button full" type="submit">Entrar</button>
+        <p class="muted" id="login-help">Usuario inicial: admin@campo360.local / PIN 1234</p>
+      </form>
+    </section>
+
+    <div class="app-shell is-hidden" id="app-shell">
+      <aside class="sidebar" aria-label="Navegacion principal">
+        <button class="sidebar-toggle" id="sidebar-toggle" type="button" aria-label="Mostrar u ocultar menu">Menu</button>
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">C</div>
+          <div>
+            <strong>Campo360</strong>
+            <span id="session-label">Formularios de campo</span>
+          </div>
+        </div>
+
+        <nav class="main-nav" aria-label="Modulos">
+          <button class="nav-item active" data-view="dashboard" data-permission="dashboard" type="button">Panel</button>
+          <button class="nav-item" data-view="capture" data-permission="capture" type="button">Relevar</button>
+          <button class="nav-item" data-view="records" data-permission="records" type="button">Registros</button>
+          <button class="nav-item" data-view="forms" data-permission="forms" type="button">Formularios</button>
+          <button class="nav-item" data-view="monitor" data-permission="monitor" type="button">Monitor</button>
+          <button class="nav-item" data-view="users" data-permission="users" type="button">Usuarios</button>
+          <button class="nav-item" data-view="analytics" data-permission="analytics" type="button">Analisis</button>
+          <button class="nav-item" data-view="masters" data-permission="masters" type="button">Maestros</button>
+          <button class="nav-item" data-view="training" data-permission="training" type="button">Capacitacion</button>
+          <button class="nav-item" data-view="sql" data-permission="settings" type="button">Tablas SQL</button>
+          <button class="nav-item" data-view="branding" data-permission="branding" type="button">Cliente</button>
+          <button class="nav-item" data-view="chat" data-permission="chat" type="button">Mensajes</button>
+          <button class="nav-item" data-view="settings" data-permission="settings" type="button">Ajustes</button>
+        </nav>
+
+        <section class="sidebar-user" aria-label="Usuario actual">
+          <strong id="sidebar-user-name">Usuario</strong>
+          <span id="sidebar-user-role">Rol</span>
+          <span id="sidebar-user-email">correo</span>
+          <button class="ghost-button small full" id="logout-button" type="button">Salir</button>
+        </section>
+      </aside>
+
+      <main class="workspace" id="workspace" tabindex="-1">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow" id="connection-status">Conectando con SQLite</p>
+            <h1 id="view-title">Panel</h1>
+          </div>
+          <div class="topbar-actions">
+            <button class="ghost-button" id="sync-location" type="button">Ubicacion</button>
+            <button class="ghost-button" id="sync-pending" type="button">Sincronizar</button>
+            <button class="ghost-button" id="clear-pending" type="button">Limpiar pendientes</button>
+            <button class="ghost-button" id="export-data" type="button">Exportar</button>
+            <button class="primary-button" data-view-shortcut="capture" type="button">Nuevo relevo</button>
+          </div>
+        </header>
+
+        <section class="view active" id="dashboard-view" aria-label="Panel">
+          <div class="metrics-grid" id="metrics-grid" aria-label="Metricas principales">
+            <article class="metric-card draggable-card" draggable="true" data-panel-id="forms"><span>Formularios</span><strong id="forms-count">0</strong></article>
+            <article class="metric-card draggable-card" draggable="true" data-panel-id="records"><span>Registros</span><strong id="records-count">0</strong></article>
+            <article class="metric-card draggable-card" draggable="true" data-panel-id="users"><span>Usuarios</span><strong id="users-count">0</strong></article>
+            <article class="metric-card draggable-card" draggable="true" data-panel-id="today"><span>Hoy</span><strong id="today-count">0</strong></article>
+          </div>
+
+          <div class="content-grid" id="dashboard-panels">
+            <section class="panel draggable-card" draggable="true" data-panel-id="recent">
+              <div class="panel-heading">
+                <h2>Ultimos registros</h2>
+                <button class="text-button" data-view-shortcut="records" type="button">Ver todos</button>
+              </div>
+              <div class="record-list compact" id="recent-records"></div>
+            </section>
+
+            <section class="panel draggable-card" draggable="true" data-panel-id="ops">
+              <div class="panel-heading">
+                <h2>Operacion</h2>
+                <button class="text-button" data-view-shortcut="monitor" type="button">Monitorear</button>
+              </div>
+              <div class="ops-list" id="ops-summary"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="capture-view" aria-label="Relevar">
+          <div class="capture-layout">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Seleccionar formulario</h2>
+                <span class="status-pill" id="location-pill">Sin ubicacion</span>
+              </div>
+              <label class="full-label">
+                Formulario
+                <select id="capture-template"></select>
+              </label>
+              <div class="location-box" id="location-box">Activa ubicacion para guardar coordenadas del relevo.</div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2 id="capture-form-title">Relevo</h2>
+                <span class="status-pill">SQLite</span>
+              </div>
+              <form id="capture-form" class="stacked-form"></form>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="records-view" aria-label="Registros">
+          <section class="panel">
+            <div class="panel-heading">
+              <h2>Registros guardados</h2>
+              <button class="ghost-button small" id="refresh-records" type="button">Actualizar</button>
+            </div>
+            <div class="record-list" id="records-list"></div>
+          </section>
+        </section>
+
+        <section class="view" id="forms-view" aria-label="Formularios">
+          <div class="builder-layout">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Crear formulario</h2>
+                <button class="ghost-button small" id="reset-form-builder" type="button">Limpiar</button>
+              </div>
+
+              <form id="form-builder" class="stacked-form">
+                <input type="hidden" id="template-id" />
+                <label>
+                  Nombre del formulario
+                  <input id="template-name" type="text" placeholder="Ej: Visita comercial" required />
+                </label>
+                <label>
+                  Descripcion
+                  <textarea id="template-description" rows="3" placeholder="Objetivo, zona o instrucciones breves"></textarea>
+                </label>
+
+                <div class="field-editor">
+                  <div class="field-editor-grid">
+                    <label>
+                      Campo
+                      <input id="field-label" type="text" placeholder="Ej: Nombre del cliente" />
+                    </label>
+                    <label>
+                      Tipo
+                      <select id="field-type">
+                        <option value="text">Texto</option>
+                        <option value="textarea">Texto largo</option>
+                        <option value="number">Numero</option>
+                        <option value="currency">Moneda</option>
+                        <option value="percentage">Porcentaje</option>
+                        <option value="date">Fecha</option>
+                        <option value="time">Hora</option>
+                        <option value="email">Email</option>
+                        <option value="phone">Telefono</option>
+                        <option value="select">Lista</option>
+                        <option value="multiselect">Seleccion multiple</option>
+                        <option value="radio">Radio Button</option>
+                        <option value="checkbox">Si / No</option>
+                        <option value="checklist">Checklist</option>
+                        <option value="photo">Fotografia</option>
+                        <option value="photos">Multiples fotografias</option>
+                        <option value="video">Video</option>
+                        <option value="audio">Audio</option>
+                        <option value="signature">Firma digital</option>
+                        <option value="qr">Codigo QR</option>
+                        <option value="barcode">Codigo de barras</option>
+                        <option value="gps">GPS automatico</option>
+                        <option value="gps_map">Mapa / ubicacion</option>
+                        <option value="coordinates">Coordenadas</option>
+                        <option value="matrix_product">Matriz productos</option>
+                        <option value="matrix_inventory">Matriz inventario</option>
+                        <option value="matrix_prices">Matriz precios</option>
+                        <option value="matrix_competition">Matriz competencia</option>
+                        <option value="matrix_custom">Matriz libre</option>
+                      </select>
+                    </label>
+                  </div>
+                  <label id="options-row">
+                    Opciones, checklist o columnas de matriz
+                    <input id="field-options" type="text" placeholder="Separadas por coma: Producto, Marca, Precio, Stock" />
+                  </label>
+                  <label>
+                    Logica condicional
+                    <input id="field-condition" type="text" placeholder="Ej: visita_efectiva=Si" />
+                  </label>
+                  <label class="check-row">
+                    <input id="field-required" type="checkbox" />
+                    Campo obligatorio
+                  </label>
+                  <button class="secondary-button" id="add-field" type="button">Agregar campo</button>
+                </div>
+
+                <div class="field-preview" id="builder-fields"></div>
+                <button class="primary-button full" type="submit">Guardar formulario</button>
+              </form>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Biblioteca</h2>
+                <span class="muted" id="forms-library-count">0 creados</span>
+              </div>
+              <div class="form-list" id="forms-library"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="monitor-view" aria-label="Monitor">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Usuarios en campo</h2>
+                <button class="ghost-button small" id="refresh-monitor" type="button">Actualizar</button>
+              </div>
+              <div class="user-map" id="user-map"></div>
+            </section>
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Actividad reciente</h2>
+              </div>
+              <div class="record-list compact" id="monitor-records"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="users-view" aria-label="Usuarios">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Crear usuario</h2>
+              </div>
+              <form id="user-form" class="stacked-form">
+                <input type="hidden" id="user-id" />
+                <label>Nombre completo<input id="user-name" type="text" required /></label>
+                <label>Correo<input id="user-email" type="email" required /></label>
+                <label>
+                  Rol
+                  <select id="user-role">
+                    <option value="operator">Operador</option>
+                    <option value="supervisor">Supervisor</option>
+                    <option value="admin">Admin</option>
+                  </select>
+                </label>
+                <label>PIN<input id="user-pin" type="text" placeholder="1234" /></label>
+                <label class="check-row"><input id="user-active" type="checkbox" checked />Activo</label>
+                <fieldset class="permission-box">
+                  <legend>Accesos del usuario</legend>
+                  <label class="check-row"><input type="checkbox" data-user-permission="dashboard" checked />Panel</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="capture" checked />Relevar</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="records" />Registros</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="forms" />Formularios</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="monitor" />Monitor</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="users" />Usuarios</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="analytics" />Analisis</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="masters" />Maestros</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="training" checked />Capacitacion</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="branding" />Cliente</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="chat" checked />Mensajes</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="export" />Exportar</label>
+                  <label class="check-row"><input type="checkbox" data-user-permission="settings" />Ajustes</label>
+                </fieldset>
+                <button class="primary-button full" type="submit">Guardar usuario</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-heading">
+                <h2>Equipo</h2>
+                <span class="muted" id="users-library-count">0 usuarios</span>
+              </div>
+              <div class="form-list" id="users-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="analytics-view" aria-label="Analisis">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading"><h2>Agregar dashboard</h2></div>
+              <form id="analytics-form" class="stacked-form">
+                <input type="hidden" id="analytics-id" />
+                <label>Titulo<input id="analytics-title" type="text" placeholder="Ventas por zona" required /></label>
+                <label>Descripcion<textarea id="analytics-description" rows="3"></textarea></label>
+                <label>Link Power BI o reporte<input id="analytics-url" type="url" placeholder="https://app.powerbi.com/..." required /></label>
+                <label>Audiencia<select id="analytics-audience"><option value="internal">Interno</option><option value="client">Cliente</option></select></label>
+                <label class="check-row"><input id="analytics-active" type="checkbox" checked />Activo</label>
+                <button class="primary-button full" type="submit">Guardar dashboard</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><h2>Dashboards disponibles</h2></div>
+              <div class="form-list" id="analytics-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="masters-view" aria-label="Maestros">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading"><h2>Crear lista maestra</h2></div>
+              <form id="master-form" class="stacked-form">
+                <input type="hidden" id="master-id" />
+                <label>Nombre de lista<input id="master-name" type="text" placeholder="Ciudades, clientes, motivos..." required /></label>
+                <label>Descripcion<textarea id="master-description" rows="3"></textarea></label>
+                <label>Items<textarea id="master-items" rows="6" placeholder="Uno por linea: etiqueta | valor"></textarea></label>
+                <button class="primary-button full" type="submit">Guardar lista</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><h2>Listas creadas</h2></div>
+              <div class="form-list" id="masters-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="training-view" aria-label="Capacitacion">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading"><h2>Cargar capacitacion</h2></div>
+              <form id="training-form" class="stacked-form">
+                <input type="hidden" id="training-id" />
+                <label>Titulo<input id="training-title" type="text" placeholder="Induccion de ruta" required /></label>
+                <label>Categoria<input id="training-category" type="text" placeholder="Seguridad, ventas, operativo..." /></label>
+                <label>Descripcion<textarea id="training-description" rows="4" placeholder="Objetivo, instrucciones y puntos clave"></textarea></label>
+                <label>Archivo<input id="training-file" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,image/*,video/*,audio/*" /></label>
+                <label>Link externo<input id="training-url" type="url" placeholder="https://..." /></label>
+                <label class="check-row"><input id="training-required" type="checkbox" checked />Requiere confirmacion del usuario</label>
+                <label class="check-row"><input id="training-active" type="checkbox" checked />Activo</label>
+                <button class="primary-button full" type="submit">Guardar capacitacion</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><h2>Biblioteca de capacitacion</h2><span class="muted" id="training-count">0 materiales</span></div>
+              <div class="form-list" id="training-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="branding-view" aria-label="Cliente">
+          <section class="panel settings-panel">
+            <h2>Personalizacion del cliente</h2>
+            <form id="branding-form" class="stacked-form">
+              <label>Nombre del cliente<input id="brand-client-name" type="text" required /></label>
+              <label>URL del logo<input id="brand-logo-url" type="url" placeholder="https://..." /></label>
+              <label>Color principal<input id="brand-primary-color" type="color" value="#1d4ed8" /></label>
+              <label>Mensaje de bienvenida<textarea id="brand-welcome-text" rows="3"></textarea></label>
+              <button class="primary-button" type="submit">Guardar personalizacion</button>
+            </form>
+          </section>
+        </section>
+
+        <section class="view" id="chat-view" aria-label="Mensajes">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading"><h2>Enviar reclamo o mensaje</h2></div>
+              <form id="message-form" class="stacked-form">
+                <input type="hidden" id="message-id" />
+                <label>Asunto<input id="message-subject" type="text" required /></label>
+                <label>Mensaje<textarea id="message-body" rows="5" required></textarea></label>
+                <button class="primary-button full" type="submit">Enviar mensaje</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><h2>Bandeja</h2><button class="ghost-button small" id="refresh-messages" type="button">Actualizar</button></div>
+              <div class="record-list" id="messages-list"></div>
+            </section>
+          </div>
+        </section>
+
+        <section class="view" id="settings-view" aria-label="Ajustes">
+          <section class="panel settings-panel">
+            <h2>Ajustes operativos</h2>
+            <p>
+              La app usa una API local con SQLite. Para produccion, el mismo modelo puede migrar a PostgreSQL
+              y agregar autenticacion con contrasenas cifradas, permisos por modulo y sincronizacion movil.
+            </p>
+            <div class="settings-grid">
+              <div><strong>Base</strong><span>SQLite local conectada por API.</span></div>
+              <div><strong>Exportacion</strong><span>Archivo CSV compatible con Excel.</span></div>
+              <div><strong>Monitoreo</strong><span>Ultima actividad y coordenadas.</span></div>
+              <div><strong>Usuarios</strong><span>Roles admin, supervisor y operador.</span></div>
+              <div><strong>Movil</strong><span>PWA instalable desde navegador.</span></div>
+              <div><strong>Futuro</strong><span>Fotos, firmas, sincronizacion y reportes.</span></div>
+            </div>
+          </section>
+        </section>
+
+        <section class="view" id="sql-view" aria-label="Tablas SQL">
+          <div class="content-grid">
+            <section class="panel">
+              <div class="panel-heading"><h2>Crear tabla SQLite</h2></div>
+              <form id="sql-table-form" class="stacked-form">
+                <label>Nombre de tabla<input id="sql-table-name" type="text" placeholder="clientes_ruta" required /></label>
+                <label>Columnas<textarea id="sql-table-columns" rows="7" placeholder="codigo | texto&#10;nombre | texto&#10;latitud | numero&#10;activo | booleano"></textarea></label>
+                <button class="primary-button full" type="submit">Crear tabla</button>
+              </form>
+            </section>
+            <section class="panel">
+              <div class="panel-heading"><h2>Tablas de la base</h2><button class="ghost-button small" id="refresh-sql-tables" type="button">Actualizar</button></div>
+              <div class="form-list" id="sql-tables-list"></div>
+            </section>
+          </div>
+        </section>
+      </main>
+    </div>
+
+    <dialog class="confirm-dialog" id="confirm-dialog">
+      <form method="dialog" class="confirm-card">
+        <div>
+          <h2 id="confirm-title">Confirmar accion</h2>
+          <p id="confirm-message">Revisa la informacion antes de continuar.</p>
+        </div>
+        <div class="confirm-actions">
+          <button class="ghost-button" id="confirm-cancel" value="cancel" type="button">Cancelar</button>
+          <button class="primary-button" id="confirm-accept" value="confirm" type="button">Confirmar</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    <script src="src/app.js?v=15" type="module"></script>
+  </body>
+</html>

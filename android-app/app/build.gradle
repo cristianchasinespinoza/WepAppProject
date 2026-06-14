@@ -1,0 +1,16 @@
+plugins {
+    id "com.android.application"
+}
+
+android {
+    namespace "com.campo360.relevos"
+    compileSdkVersion "android-36.1"
+
+    defaultConfig {
+        applicationId "com.campo360.relevos"
+        minSdk 23
+        targetSdk 36
+        versionCode 1
+        versionName "0.1.0"
+    }
+}
